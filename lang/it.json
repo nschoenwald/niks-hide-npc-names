@@ -1,0 +1,70 @@
+{
+  "NHNN": {
+    "config": {
+      "hidden": "Nascosto",
+      "revealed": "Visibile",
+      "replacement": {
+        "label": "Nome sostitutivo"
+      },
+      "save": "Salva",
+      "clear": "Cancella sovrascritture"
+    },
+    "tokenActionHUD": {
+      "shown": "Nome Non Nascosto"
+    },
+    "defaults": {
+      "suffix": "(Nascosto)",
+      "replacement": "Creatura Sconosciuta"
+    },
+    "settings": {
+      "hideHostileNames": {
+        "name": "Nascondi nomi ostili",
+        "hint": "Nascondi i nomi dei personaggi con la disposizione del token impostata su OSTILE"
+      },
+      "hideNeutralNames": {
+        "name": "Nascondi nomi neutrali",
+        "hint": "Nascondi i nomi dei personaggi con la disposizione del token impostata su NEUTRALE"
+      },
+      "hideFriendlyNames": {
+        "name": "Nascondi nomi amichevoli",
+        "hint": "Nascondi i nomi dei personaggi con la disposizione del token impostata su AMICHEVOLE"
+      },
+      "hideSecretNames": {
+        "name": "Nascondi nomi segreti",
+        "hint": "Nascondi i nomi dei personaggi con la disposizione del token impostata su SEGRETO"
+      },
+      "hostileNameReplacement": {
+        "name": "Nome sostitutivo per ostili",
+        "hint": "Il nome predefinito da utilizzare per sostituire i nomi dei personaggi ostili"
+      },
+      "neutralNameReplacement": {
+        "name": "Nome sostitutivo per neutrali",
+        "hint": "Il nome predefinito da utilizzare per sostituire i nomi dei personaggi neutrali"
+      },
+      "friendlyNameReplacement": {
+        "name": "Nome sostitutivo per amichevoli",
+        "hint": "Il nome predefinito da utilizzare per sostituire i nomi dei personaggi amichevoli"
+      },
+      "secretNameReplacement": {
+        "name": "Nome sostitutivo per segreti",
+        "hint": "Il nome predefinito da utilizzare per sostituire i nomi dei personaggi segreti"
+      },
+      "hideParts": {
+        "name": "Nascondi parti",
+        "hint": "Nasconde tutte le parti del nome nel testo della scheda chat, ad esempio 'Antico Drago Verde' sostituirà tutte le combinazioni di 'Antico', 'Verde' e 'Drago'"
+      },
+      "tokenHiddenSuffix": {
+        "name": "Suffisso nascosto del nome del token",
+        "hint": "La stringa che viene aggiunta al nome del token dei token nascosti nella vista del GM"
+      },
+      "showOnActorDirectory": {
+        "name": "Mostra nella scheda Personaggi",
+        "hint": "Se abilitato, il pulsante mostra/nascondi apparirà accanto ai personaggi nella scheda Personaggi"
+      },
+      "showOnTokenHUD": {
+        "name": "Mostra su Token HUD",
+        "hint": "Se abilitato, il pulsante mostra/nascondi apparirà nell'HUD del token (menu del tasto destro)"
+      }
+    }
+  }
+}

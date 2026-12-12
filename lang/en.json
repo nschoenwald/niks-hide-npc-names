@@ -1,0 +1,91 @@
+{
+  "NHNN": {
+    "toggle": {
+      "hidden": "Players see “{name}” (click to show the real name)",
+      "shown": "Players see the real name (click to hide it)"
+    },
+    "config": {
+      "title": "Hide Name",
+      "default": "Default ({state})",
+      "hidden": "Hidden",
+      "revealed": "Revealed",
+      "hideName": {
+        "label": "Name",
+        "hint": "“Default” follows the module settings for the disposition of the prototype token: {disposition}."
+      },
+      "replacement": {
+        "label": "Replacement Name",
+        "hint": "Shown to players instead of the name. Leave it empty to use the name from the module settings."
+      },
+      "save": "Save",
+      "clear": "Clear Overrides"
+    },
+    "tokenActionHUD": {
+      "hidden": "Name Hidden ({name})",
+      "shown": "Name Not Hidden"
+    },
+    "defaults": {
+      "suffix": "(Hidden)",
+      "replacement": "Unknown Creature",
+      "ignoredWords": "a, an, and, by, for, from, if, in, it's, its, of, on, or, the, to, with"
+    },
+    "notifications": {
+      "legacyActive": "Nik's Hide NPC Names is turned off because the original Hide NPC Names is active. Deactivate one of the two.",
+      "migrated": "Nik's Hide NPC Names copied the data of Hide NPC Names: {settings} settings, {actors} actors."
+    },
+    "settings": {
+      "hideHostileNames": {
+        "name": "Hide Hostile Names",
+        "hint": "Hide the names of NPCs whose prototype token has the disposition Hostile."
+      },
+      "hideNeutralNames": {
+        "name": "Hide Neutral Names",
+        "hint": "Hide the names of NPCs whose prototype token has the disposition Neutral."
+      },
+      "hideFriendlyNames": {
+        "name": "Hide Friendly Names",
+        "hint": "Hide the names of NPCs whose prototype token has the disposition Friendly."
+      },
+      "hideSecretNames": {
+        "name": "Hide Secret Names",
+        "hint": "Hide the names of NPCs whose prototype token has the disposition Secret."
+      },
+      "hostileNameReplacement": {
+        "name": "Hostile Replacement Name",
+        "hint": "What players see instead of the names of hostile NPCs."
+      },
+      "neutralNameReplacement": {
+        "name": "Neutral Replacement Name",
+        "hint": "What players see instead of the names of neutral NPCs."
+      },
+      "friendlyNameReplacement": {
+        "name": "Friendly Replacement Name",
+        "hint": "What players see instead of the names of friendly NPCs."
+      },
+      "secretNameReplacement": {
+        "name": "Secret Replacement Name",
+        "hint": "What players see instead of the names of secret NPCs."
+      },
+      "hideParts": {
+        "name": "Hide Parts",
+        "hint": "Also hide parts of a name in chat messages. For an Ancient Green Dragon, that is every “Ancient”, “Green” and “Dragon”, alone or together."
+      },
+      "ignoredWords": {
+        "name": "Words to Keep",
+        "hint": "“Hide Parts” doesn't hide these words when they stand alone, e.g. the “the” of “The Red Knight”. Separate them with commas."
+      },
+      "tokenHiddenSuffix": {
+        "name": "Token Name Hidden Suffix",
+        "hint": "Added to the names of hidden NPCs on the map. Only the GM sees it."
+      },
+      "showOnActorDirectory": {
+        "name": "Show on Actors Tab",
+        "hint": "Show the hide/show button next to NPCs in the Actors tab."
+      },
+      "showOnTokenHUD": {
+        "name": "Show on Token HUD",
+        "hint": "Show the hide/show button when you right-click an NPC's token."
+      }
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "NHNN": {
+    "toggle": {
+      "hidden": "Spieler sehen „{name}“ (klicken, um den echten Namen zu zeigen)",
+      "shown": "Spieler sehen den echten Namen (klicken, um ihn zu verbergen)"
+    },
+    "config": {
+      "title": "Namen verbergen",
+      "default": "Standard ({state})",
+      "hidden": "Verborgen",
+      "revealed": "Sichtbar",
+      "hideName": {
+        "label": "Name",
+        "hint": "„Standard“ richtet sich nach den Moduleinstellungen für die Gesinnung des Prototyp-Tokens: {disposition}."
+      },
+      "replacement": {
+        "label": "Ersatzname",
+        "hint": "Das sehen Spieler anstelle des Namens. Leer lassen, um den Namen aus den Moduleinstellungen zu verwenden."
+      },
+      "save": "Speichern",
+      "clear": "Zurücksetzen"
+    },
+    "tokenActionHUD": {
+      "hidden": "Name verborgen ({name})",
+      "shown": "Name nicht verborgen"
+    },
+    "defaults": {
+      "suffix": "(Verborgen)",
+      "replacement": "Unbekannte Kreatur",
+      "ignoredWords": "am, an, auf, aus, das, dem, den, der, des, die, ein, eine, einem, einen, einer, eines, für, im, in, mit, und, vom, von, zu, zum, zur, a, and, by, for, of, on, the"
+    },
+    "notifications": {
+      "legacyActive": "Nik's Hide NPC Names ist ausgeschaltet, weil das ursprüngliche Hide NPC Names aktiv ist. Deaktiviere eines der beiden Module.",
+      "migrated": "Nik's Hide NPC Names hat die Daten von Hide NPC Names übernommen: {settings} Einstellungen, {actors} Akteure."
+    },
+    "settings": {
+      "hideHostileNames": {
+        "name": "Namen feindlicher NSCs verbergen",
+        "hint": "Verbirgt die Namen von NSCs, deren Prototyp-Token die Gesinnung „Feindlich“ hat."
+      },
+      "hideNeutralNames": {
+        "name": "Namen neutraler NSCs verbergen",
+        "hint": "Verbirgt die Namen von NSCs, deren Prototyp-Token die Gesinnung „Neutral“ hat."
+      },
+      "hideFriendlyNames": {
+        "name": "Namen freundlicher NSCs verbergen",
+        "hint": "Verbirgt die Namen von NSCs, deren Prototyp-Token die Gesinnung „Freundlich“ hat."
+      },
+      "hideSecretNames": {
+        "name": "Namen geheimer NSCs verbergen",
+        "hint": "Verbirgt die Namen von NSCs, deren Prototyp-Token die Gesinnung „Geheim“ hat."
+      },
+      "hostileNameReplacement": {
+        "name": "Ersatzname für feindliche NSCs",
+        "hint": "Das sehen Spieler anstelle der Namen feindlicher NSCs."
+      },
+      "neutralNameReplacement": {
+        "name": "Ersatzname für neutrale NSCs",
+        "hint": "Das sehen Spieler anstelle der Namen neutraler NSCs."
+      },
+      "friendlyNameReplacement": {
+        "name": "Ersatzname für freundliche NSCs",
+        "hint": "Das sehen Spieler anstelle der Namen freundlicher NSCs."
+      },
+      "secretNameReplacement": {
+        "name": "Ersatzname für geheime NSCs",
+        "hint": "Das sehen Spieler anstelle der Namen geheimer NSCs."
+      },
+      "hideParts": {
+        "name": "Namensteile verbergen",
+        "hint": "Verbirgt in Chatnachrichten auch Teile eines Namens. Bei „Uralter Grüner Drache“ ist das jedes „Uralter“, „Grüner“ und „Drache“, einzeln oder zusammen."
+      },
+      "ignoredWords": {
+        "name": "Wörter, die bleiben",
+        "hint": "„Namensteile verbergen“ verbirgt diese Wörter nicht, wenn sie allein stehen, z. B. das „der“ aus „Der Rote Ritter“. Mit Kommas trennen."
+      },
+      "tokenHiddenSuffix": {
+        "name": "Zusatz für verborgene Namen",
+        "hint": "Wird auf der Karte an die Namen verborgener NSCs angehängt. Nur die SL sieht ihn."
+      },
+      "showOnActorDirectory": {
+        "name": "Im Akteure-Tab anzeigen",
+        "hint": "Zeigt den Knopf zum Verbergen neben NSCs im Akteure-Tab."
+      },
+      "showOnTokenHUD": {
+        "name": "Im Token-HUD anzeigen",
+        "hint": "Zeigt den Knopf zum Verbergen, wenn du den Token eines NSCs mit rechts anklickst."
+      }
+    }
+  }
+}

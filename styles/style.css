@@ -1,0 +1,70 @@
+/* The mask button. Its colors come from its surroundings, so it fits every theme. */
+.nhnn-toggle {
+    --button-size: 1.5em;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+
+.nhnn-toggle:not(.control-icon) {
+    width: var(--button-size);
+    height: var(--button-size);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font-size: 0.875em;
+    line-height: 1;
+    vertical-align: middle;
+    opacity: 0.8;
+}
+
+.nhnn-toggle:not(.control-icon):hover,
+.nhnn-toggle:not(.control-icon):focus-visible {
+    opacity: 1;
+    text-shadow: 0 0 6px currentcolor;
+}
+
+.nhnn-toggle > i {
+    margin: 0;
+}
+
+/* The name is shown: crossed-out mask */
+.nhnn-toggle.nhnn-shown::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1.5em;
+    height: 2px;
+    border-radius: 1px;
+    background: currentcolor;
+    transform: translate(-50%, -50%) rotate(40deg);
+    pointer-events: none;
+}
+
+/* Combat tracker */
+.combatant .token-name .nhnn-toggle {
+    margin-left: 0.25em;
+}
+
+/* Chat */
+.nhnn-chat-toggle {
+    margin-right: 0.25em;
+}
+
+/* Actors tab */
+.directory-item > .nhnn-toggle {
+    align-self: center;
+    margin-right: 0.5em;
+}
+
+.window-title .nhnn-hidden-icon {
+    pointer-events: auto;
+}
