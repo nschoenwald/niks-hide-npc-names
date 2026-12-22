@@ -4,9 +4,10 @@
  * Only real choices are stored. "Default" and an empty name keep following the module settings.
  *
  * @introduced v14.0.0
+ * @updated v14.1.0 - Shows the default for the disposition of the token
  */
 import { FLAGS, MODULE_ID } from "./context.js";
-import { getBaseActor, getDefaultReplacement, isHiddenByDefault } from "./names.js";
+import { getBaseActor, getDefaultReplacement, getDisposition, isHiddenByDefault } from "./names.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -32,10 +33,14 @@ export class HideNameConfig extends HandlebarsApplicationMixin(ApplicationV2) {
     constructor({ actor, ...options }) {
         super(options);
         this.#actor = getBaseActor(actor);
+        this.#token = actor.token;
     }
 
     /** @type {Actor} */
     #actor;
+
+    /** @type {TokenDocument|null} The token whose sheet the window was opened from, if it has its own actor */
+    #token;
 
     /** @override */
     get title() {
@@ -46,8 +51,8 @@ export class HideNameConfig extends HandlebarsApplicationMixin(ApplicationV2) {
     async _prepareContext() {
         const flags = this.#actor.flags[MODULE_ID] ?? {};
         const hidden = flags[FLAGS.HIDDEN];
-        const state = _loc(isHiddenByDefault(this.#actor) ? "NHNN.config.hidden" : "NHNN.config.revealed");
-        const disposition = this.#actor.prototypeToken.disposition;
+        const state = _loc(isHiddenByDefault(this.#actor, this.#token) ? "NHNN.config.hidden" : "NHNN.config.revealed");
+        const disposition = getDisposition(this.#actor, this.#token);
         const dispositionKey = Object.entries(CONST.TOKEN_DISPOSITIONS).find(([, value]) => value === disposition)?.[0];
         return {
             rootId: this.id,
@@ -59,7 +64,7 @@ export class HideNameConfig extends HandlebarsApplicationMixin(ApplicationV2) {
                 false: _loc("NHNN.config.revealed")
             },
             replacement: flags[FLAGS.REPLACEMENT] ?? "",
-            defaultReplacement: getDefaultReplacement(this.#actor),
+            defaultReplacement: getDefaultReplacement(this.#actor, this.#token),
             buttons: [
                 { type: "submit", icon: "fa-solid fa-floppy-disk", label: "NHNN.config.save" },
                 { type: "button", action: "clear", icon: "fa-solid fa-arrow-rotate-left", label: "NHNN.config.clear" }

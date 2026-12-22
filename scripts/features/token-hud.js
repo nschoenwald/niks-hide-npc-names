@@ -16,7 +16,7 @@ function onRenderTokenHUD(app, html) {
     if (!game.user.isGM || !getSetting("showOnTokenHUD") || html.querySelector(".nhnn-toggle")) return;
     const token = app.document;
     if (!token?.actor || token.actor.hasPlayerOwner) return;
-    const button = createToggleButton(() => token.actor, ["control-icon"]);
+    const button = createToggleButton(() => ({ actor: token.actor, token }), ["control-icon"]);
     const config = html.querySelector('[data-action="config"]');
     if (config) config.before(button);
     else html.querySelector(".col.left")?.append(button);

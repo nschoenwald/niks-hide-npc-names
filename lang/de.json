@@ -11,7 +11,7 @@
       "revealed": "Sichtbar",
       "hideName": {
         "label": "Name",
-        "hint": "„Standard“ richtet sich nach den Moduleinstellungen für die Gesinnung des Prototyp-Tokens: {disposition}."
+        "hint": "„Standard“ richtet sich nach den Moduleinstellungen für die Gesinnung des Tokens: {disposition}."
       },
       "replacement": {
         "label": "Ersatzname",
@@ -36,39 +36,39 @@
     "settings": {
       "hideHostileNames": {
         "name": "Namen feindlicher NSCs verbergen",
-        "hint": "Verbirgt die Namen von NSCs, deren Prototyp-Token die Gesinnung „Feindlich“ hat."
+        "hint": "Verbirgt die Namen von NSCs, deren Token die Gesinnung „Feindlich“ hat."
       },
       "hideNeutralNames": {
         "name": "Namen neutraler NSCs verbergen",
-        "hint": "Verbirgt die Namen von NSCs, deren Prototyp-Token die Gesinnung „Neutral“ hat."
+        "hint": "Verbirgt die Namen von NSCs, deren Token die Gesinnung „Neutral“ hat."
       },
       "hideFriendlyNames": {
         "name": "Namen freundlicher NSCs verbergen",
-        "hint": "Verbirgt die Namen von NSCs, deren Prototyp-Token die Gesinnung „Freundlich“ hat."
+        "hint": "Verbirgt die Namen von NSCs, deren Token die Gesinnung „Freundlich“ hat."
       },
       "hideSecretNames": {
         "name": "Namen geheimer NSCs verbergen",
-        "hint": "Verbirgt die Namen von NSCs, deren Prototyp-Token die Gesinnung „Geheim“ hat."
+        "hint": "Verbirgt die Namen von NSCs, deren Token die Gesinnung „Geheim“ hat."
       },
       "hostileNameReplacement": {
         "name": "Ersatzname für feindliche NSCs",
-        "hint": "Das sehen Spieler anstelle der Namen feindlicher NSCs."
+        "hint": "Das sehen Spieler anstelle der Namen feindlicher NSCs. Leer lassen, um den Standardtext in der Sprache jedes Spielers zu zeigen."
       },
       "neutralNameReplacement": {
         "name": "Ersatzname für neutrale NSCs",
-        "hint": "Das sehen Spieler anstelle der Namen neutraler NSCs."
+        "hint": "Das sehen Spieler anstelle der Namen neutraler NSCs. Leer lassen, um den Standardtext in der Sprache jedes Spielers zu zeigen."
       },
       "friendlyNameReplacement": {
         "name": "Ersatzname für freundliche NSCs",
-        "hint": "Das sehen Spieler anstelle der Namen freundlicher NSCs."
+        "hint": "Das sehen Spieler anstelle der Namen freundlicher NSCs. Leer lassen, um den Standardtext in der Sprache jedes Spielers zu zeigen."
       },
       "secretNameReplacement": {
         "name": "Ersatzname für geheime NSCs",
-        "hint": "Das sehen Spieler anstelle der Namen geheimer NSCs."
+        "hint": "Das sehen Spieler anstelle der Namen geheimer NSCs. Leer lassen, um den Standardtext in der Sprache jedes Spielers zu zeigen."
       },
       "hideParts": {
         "name": "Namensteile verbergen",
-        "hint": "Verbirgt in Chatnachrichten auch Teile eines Namens. Bei „Uralter Grüner Drache“ ist das jedes „Uralter“, „Grüner“ und „Drache“, einzeln oder zusammen."
+        "hint": "Verbirgt in Chatnachrichten auch Teile eines Namens. Bei „Uralter Grüner Drache“ ist das jedes „Uralter“, „Grüner“ und „Drache“, einzeln oder zusammen. Kleingeschriebene Wörter wie „grüner“ bleiben."
       },
       "ignoredWords": {
         "name": "Wörter, die bleiben",

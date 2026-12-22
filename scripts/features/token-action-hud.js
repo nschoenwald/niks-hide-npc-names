@@ -26,9 +26,10 @@ export function initTokenActionHUD() {
             extendActionHandler() {
                 // There is no actor if several tokens are selected
                 const { actor } = this.actionHandler;
+                const token = this.actionHandler.token?.document;
                 if (!game.user.isGM || !actor || actor.hasPlayerOwner) return;
-                const name = isNameHidden(actor)
-                    ? _loc("NHNN.tokenActionHUD.hidden", { name: getReplacementName(actor) })
+                const name = isNameHidden(actor, token)
+                    ? _loc("NHNN.tokenActionHUD.hidden", { name: getReplacementName(actor, undefined, token) })
                     : _loc("NHNN.tokenActionHUD.shown");
                 this.actionHandler.addActions([{
                     id: "toggleNameHidden",
@@ -43,7 +44,7 @@ export function initTokenActionHUD() {
             /** @override */
             handleActionClick(event, encodedValue, actionHandler) {
                 if (encodedValue !== MODULE_ID) return false;
-                toggleNameHidden(actionHandler.actor);
+                toggleNameHidden(actionHandler.actor, actionHandler.token?.document);
                 return true;
             }
         };

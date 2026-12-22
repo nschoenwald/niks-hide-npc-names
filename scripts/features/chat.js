@@ -7,13 +7,22 @@
  * save cards of midi-qol and the cards of Call of Cthulhu without knowing their layout.
  *
  * @introduced v14.0.0
+ * @updated v14.1.0 - All names are replaced in one pass; deleted NPCs stay hidden; names of spells stay; names stored by
+ *                    a player's client are shown correctly to the GM and after revealing
  */
-import { getBaseActor, getDisplayName, getRealNames, getReplacementBase, isNameHidden, stripNumbering } from "../names.js";
+import {
+    findActor, getBaseActor, getDisplayName, getRealNames, getReplacementBase, isNameHidden, splitNumbering, stripNumbering
+} from "../names.js";
 import { replaceNames } from "../censor.js";
+import { getDeletedToken } from "../deleted-creatures.js";
 import { createToggleButton } from "../toggle-button.js";
 
 const UUID_ATTRIBUTES = ["data-uuid", "data-actor-uuid", "data-token-uuid", "data-target-uuid", "data-midi-token-uuid"];
-const UUID_SELECTOR = [...UUID_ATTRIBUTES.map(name => `[${name}]`), "target-pill option"].join(", ");
+const UUID_ELEMENTS = UUID_ATTRIBUTES.map(name => `[${name}]`).join(", ");
+const UUID_SELECTOR = `${UUID_ELEMENTS}, target-pill option`;
+
+/** Elements around the text of a whole message. Their UUID is the speaker's, but other creatures appear in them. */
+const MESSAGE_CONTAINERS = ".message, .message-content, .chat-card";
 
 /** UUIDs of actors and tokens in the world, not those of items or effects on them. */
 const CREATURE_UUID = /(?:^|\.)(?:Actor|Token)\.[^.]+$/;
@@ -28,15 +37,44 @@ export function initChat() {
     else Hooks.on("renderChatMessageHTML", onRenderMessage);
 }
 
-/** Find the actor of an actor or token UUID. */
+/**
+ * @typedef {object} Creature
+ * @property {Actor} actor              Or the stand-in for a deleted one
+ * @property {TokenDocument|object} [token]   Or what is known about a deleted one
+ * @property {string} [name]            The real name of the token
+ */
+
+/**
+ * Find the creature of an actor or token UUID.
+ * @returns {Creature|null}
+ */
 function resolveCreature(uuid) {
     if (!uuid || !CREATURE_UUID.test(uuid)) return null;
     try {
         const document = fromUuidSync(uuid, { strict: false });
-        if (document instanceof TokenDocument) return { actor: document.actor, token: document };
-        if (document instanceof Actor) return { actor: document, token: document.token };
+        if (document instanceof TokenDocument) {
+            const actor = document.actor ?? findActor(document.actorId);
+            return actor ? { actor, token: document, name: document.__name } : null;
+        }
+        if (document instanceof Actor) return { actor: document, token: document.token, name: document.token?.__name };
     } catch { /* not a valid UUID */ }
-    return null;
+    return resolveDeleted(uuid);
+}
+
+/** The creature of a UUID whose token or actor was deleted. */
+function resolveDeleted(uuid) {
+    if (uuid.startsWith("Compendium.")) return null;
+    const token = getDeletedToken(uuid.match(/(?:^|\.)Token\.([^.]+)/)?.[1]);
+    const actor = findActor(uuid.match(/(?:^|\.)Actor\.([^.]+)$/)?.[1] ?? token?.actorId);
+    return actor ? { actor, token, name: token?.name } : null;
+}
+
+/** @returns {Creature|null} */
+function getSpeaker({ speaker }) {
+    const actor = ChatMessage.getSpeakerActor(speaker) ?? findActor(speaker.actor);
+    if (!actor) return null;
+    const token = game.scenes.get(speaker.scene)?.tokens.get(speaker.token) ?? getDeletedToken(speaker.token);
+    return { actor, token, name: speaker.alias };
 }
 
 /**
@@ -56,6 +94,7 @@ function keepRealAlias(message) {
  * @param {HTMLElement} html
  */
 function onRenderMessage(message, html) {
+    restoreNames(html);
     updateTargetNames(html);
     for (const element of html.querySelectorAll("recorded-targets")) {
         // D&D 5e fills this list later, when the message comes into view
@@ -71,13 +110,16 @@ function onRenderMessage(message, html) {
 /* -------------------------------------------- */
 
 function addButton(message, html) {
-    const getActor = () => ChatMessage.getSpeakerActor(message.speaker);
-    const actor = getActor();
+    const getCreature = () => {
+        const actor = ChatMessage.getSpeakerActor(message.speaker);
+        return actor ? { actor, token: getSpeaker(message).token } : null;
+    };
+    const actor = getCreature()?.actor;
     if (!actor) return;
     actorsByMessage.set(message, new Set([getBaseActor(actor).id]));
     if (actor.hasPlayerOwner || html.querySelector(".nhnn-chat-toggle")) return;
     const sender = html.querySelector(".message-sender") ?? html.querySelector("header")?.firstElementChild;
-    sender?.prepend(createToggleButton(getActor, ["nhnn-chat-toggle"]));
+    sender?.prepend(createToggleButton(getCreature, ["nhnn-chat-toggle"]));
 }
 
 /* -------------------------------------------- */
@@ -85,35 +127,54 @@ function addButton(message, html) {
 /* -------------------------------------------- */
 
 function hideNames(message, html) {
-    /** @type {Map<Actor, string[]>} Further names by actor */
-    const creatures = new Map();
-    const speaker = ChatMessage.getSpeakerActor(message.speaker);
-    if (speaker) creatures.set(speaker, message.speaker.alias ? [stripNumbering(message.speaker.alias)] : []);
-    for (const uuid of getUuids(message, html)) {
-        const creature = resolveCreature(uuid);
-        if (!creature?.actor) continue;
-        const names = creatures.get(creature.actor) ?? [];
-        // The token of a linked actor can have a name of its own
-        if (creature.token) names.push(stripNumbering(creature.token.__name ?? ""));
-        creatures.set(creature.actor, names);
-    }
+    const creatures = [getSpeaker(message), ...Array.from(getUuids(message, html), resolveCreature)].filter(Boolean);
+    actorsByMessage.set(message, new Set(creatures.map(({ actor }) => getBaseActor(actor).id)));
 
-    let changed = false;
-    const baseIds = new Set();
-    for (const [actor, names] of creatures) {
-        baseIds.add(getBaseActor(actor).id);
-        if (!isNameHidden(actor)) continue;
-        const replacement = getReplacementBase(actor);
-        const hidden = new Set([...names, ...getRealNames(actor)]);
-        hidden.delete("");
-        hidden.delete(replacement);
-        replaceNames(html, [...hidden], replacement);
-        changed = true;
+    /** @type {Map<Actor, {names: Set<string>, replacement: string}>} */
+    const hidden = new Map();
+    for (const { actor, token, name } of creatures) {
+        if (!isNameHidden(actor, token)) continue;
+        if (!hidden.has(actor)) {
+            hidden.set(actor, { names: new Set(getRealNames(actor)), replacement: getReplacementBase(actor, token) });
+        }
+        // The token of a linked actor can have a name of its own
+        const tokenName = stripNumbering(name ?? "");
+        if (tokenName) hidden.get(actor).names.add(tokenName);
     }
-    actorsByMessage.set(message, baseIds);
+    if (!hidden.size) return;
+
+    const hiddenNames = Array.from(hidden.values(), ({ names, replacement }) => ({ names: [...names], replacement }));
+    replaceNames(html, hiddenNames, getSpellNames(message, creatures, hiddenNames));
 
     // Same name as in the original module, for modules that use it
-    if (changed) Hooks.callAll("hideNPCNamesChatMessageUpdated", message, html);
+    Hooks.callAll("hideNPCNamesChatMessageUpdated", message, html);
+}
+
+/**
+ * The names of the spells in a message that share a word with a hidden name, e.g. "Mage Armor" for a Mage. Only spells:
+ * their names are common, while the name of an item or a feature can belong to its owner ("Blade of Strahd"). The same
+ * goes for a spell with the whole name or a genitive of it ("Strahd's Curse").
+ */
+function getSpellNames(message, creatures, hiddenNames) {
+    const getWords = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    const words = new Set(hiddenNames.flatMap(({ names }) => names.flatMap(getWords)));
+    const longNames = hiddenNames.flatMap(({ names }) => names.filter(name => /\s/.test(name)))
+        .map(name => name.toLowerCase());
+    const givesAwayName = (spell) => longNames.some(name => spell.includes(name))
+        || [...spell.matchAll(/([\p{L}\p{N}]+)['’]/gu)].some(([, word]) => words.has(word));
+    const spells = new Set();
+    const add = (item) => {
+        if ((item?.type !== "spell") || !getWords(item.name).some(word => words.has(word))) return;
+        if (!givesAwayName(item.name.toLowerCase())) spells.add(item.name);
+    };
+    for (const { actor } of creatures) {
+        for (const item of actor.items ?? []) add(item);
+    }
+    // D&D 5e: also scrolls and spells that were removed from the actor
+    try {
+        add(message.getAssociatedItem?.());
+    } catch { /* The names have to be hidden anyway */ }
+    return [...spells].sort();
 }
 
 /** The UUIDs of all creatures in a message. */
@@ -135,6 +196,35 @@ function getUuids(message, html) {
 }
 
 /* -------------------------------------------- */
+/*  Everyone                                    */
+/* -------------------------------------------- */
+
+/**
+ * A message created by a player's client can contain replacement names in its stored text. Show the real name to those
+ * who may see it: GMs, and everyone after the name was revealed. Only for elements that belong to one creature and only
+ * show its name, because the same replacement name in a sentence can mean another creature.
+ */
+function restoreNames(html) {
+    for (const element of html.querySelectorAll(UUID_ELEMENTS)) {
+        if (element.matches(MESSAGE_CONTAINERS) || element.querySelector(UUID_SELECTOR)) continue;
+        const uuid = UUID_ATTRIBUTES.map(name => element.getAttribute(name)).find(value => CREATURE_UUID.test(value ?? ""));
+        const creature = resolveCreature(uuid);
+        if (!creature) continue;
+        const { actor, token } = creature;
+        if (!game.user.isGM && isNameHidden(actor, token)) continue;
+        const realName = creature.name || actor.name;
+        const replacement = getReplacementBase(actor, token);
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            const text = node.data.trim();
+            if (!text || (text === realName) || (splitNumbering(text)[0] !== replacement)) continue;
+            node.data = node.data.replace(text, () => realName);
+        }
+    }
+}
+
+/* -------------------------------------------- */
 /*  D&D 5e                                      */
 /* -------------------------------------------- */
 
@@ -150,7 +240,7 @@ function updateTargetNames(root) {
             const creature = resolveCreature(option.value);
             if (!creature) continue;
             const { actor, token } = creature;
-            const name = token ? token.name : getDisplayName(actor, actor.name);
+            const name = (token instanceof TokenDocument) ? token.name : getDisplayName(actor, creature.name || actor.name, token);
             const stored = option.textContent;
             if (!name || (name === stored)) continue;
             option.textContent = name;
@@ -173,9 +263,15 @@ function updateTargetNames(root) {
 export function refreshMessages(baseActorId) {
     for (const message of game.messages) {
         if (!message.logged) continue;
-        if (baseActorId && !actorsByMessage.get(message)?.has(baseActorId)) continue;
+        const actorIds = actorsByMessage.get(message);
+        if (baseActorId ? !actorIds?.has(baseActorId) : !hasNPC(actorIds)) continue;
         ui.chat.updateMessage(message);
         // Messages in their own window
         for (const app of Object.values(message.apps)) app.render();
     }
+}
+
+/** Whether one of the actors isn't owned by a player. Other messages never change. */
+function hasNPC(actorIds) {
+    return !!actorIds && [...actorIds].some(id => !game.actors.get(id)?.hasPlayerOwner);
 }

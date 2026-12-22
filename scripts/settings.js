@@ -4,9 +4,15 @@
  * Registered in `i18nInit`, because the default texts are in the language of each user.
  *
  * @introduced v14.0.0
+ * @updated v14.1.0 - Empty replacement names by default
  */
 import { MODULE_ID } from "./context.js";
+import { registerDeletedCreatures } from "./deleted-creatures.js";
 import { refreshAll } from "./refresh.js";
+
+const REPLACEMENTS = [
+    "hostileNameReplacement", "neutralNameReplacement", "friendlyNameReplacement", "secretNameReplacement"
+];
 
 export function registerSettings() {
     const register = (key, data) => game.settings.register(MODULE_ID, key, {
@@ -24,11 +30,15 @@ export function registerSettings() {
     register("hideFriendlyNames", { type: Boolean, default: false, onChange });
     register("hideSecretNames", { type: Boolean, default: true, onChange });
 
-    const replacement = _loc("NHNN.defaults.replacement");
-    register("hostileNameReplacement", { type: String, default: replacement, onChange });
-    register("neutralNameReplacement", { type: String, default: replacement, onChange });
-    register("friendlyNameReplacement", { type: String, default: replacement, onChange });
-    register("secretNameReplacement", { type: String, default: replacement, onChange });
+    // Empty means the default text in the language of each user. The settings window stores every value it shows, so a
+    // translated default would become the text for everyone.
+    for (const key of REPLACEMENTS) register(key, { type: String, default: "", onChange });
+    Hooks.on("renderSettingsConfig", (app, html) => {
+        for (const key of REPLACEMENTS) {
+            const input = html.querySelector(`[name="${MODULE_ID}.${key}"]`);
+            if (input) input.placeholder = _loc("NHNN.defaults.replacement");
+        }
+    });
 
     register("hideParts", { type: Boolean, default: true, onChange });
     register("ignoredWords", { type: String, default: _loc("NHNN.defaults.ignoredWords"), onChange });
@@ -38,4 +48,20 @@ export function registerSettings() {
     register("showOnTokenHUD", { type: Boolean, default: true });
 
     register("legacyMigrated", { type: Boolean, default: false, config: false });
+    register("defaultsMigrated", { type: Boolean, default: false, config: false });
+    registerDeletedCreatures();
+}
+
+/**
+ * Up to 14.0.0, saving the settings window stored the default replacement name in the language of that GM. Empty it once,
+ * so everyone sees the default in their own language.
+ */
+export async function migrateDefaults() {
+    if (!game.user.isActiveGM || game.settings.get(MODULE_ID, "defaultsMigrated")) return;
+    for (const key of REPLACEMENTS) {
+        if (game.settings.get(MODULE_ID, key) === _loc("NHNN.defaults.replacement")) {
+            await game.settings.set(MODULE_ID, key, "");
+        }
+    }
+    await game.settings.set(MODULE_ID, "defaultsMigrated", true);
 }

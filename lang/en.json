@@ -11,7 +11,7 @@
       "revealed": "Revealed",
       "hideName": {
         "label": "Name",
-        "hint": "“Default” follows the module settings for the disposition of the prototype token: {disposition}."
+        "hint": "“Default” follows the module settings for the disposition of the token: {disposition}."
       },
       "replacement": {
         "label": "Replacement Name",
@@ -36,39 +36,39 @@
     "settings": {
       "hideHostileNames": {
         "name": "Hide Hostile Names",
-        "hint": "Hide the names of NPCs whose prototype token has the disposition Hostile."
+        "hint": "Hide the names of NPCs whose token has the disposition Hostile."
       },
       "hideNeutralNames": {
         "name": "Hide Neutral Names",
-        "hint": "Hide the names of NPCs whose prototype token has the disposition Neutral."
+        "hint": "Hide the names of NPCs whose token has the disposition Neutral."
       },
       "hideFriendlyNames": {
         "name": "Hide Friendly Names",
-        "hint": "Hide the names of NPCs whose prototype token has the disposition Friendly."
+        "hint": "Hide the names of NPCs whose token has the disposition Friendly."
       },
       "hideSecretNames": {
         "name": "Hide Secret Names",
-        "hint": "Hide the names of NPCs whose prototype token has the disposition Secret."
+        "hint": "Hide the names of NPCs whose token has the disposition Secret."
       },
       "hostileNameReplacement": {
         "name": "Hostile Replacement Name",
-        "hint": "What players see instead of the names of hostile NPCs."
+        "hint": "What players see instead of the names of hostile NPCs. Leave it empty to show the default text in the language of each player."
       },
       "neutralNameReplacement": {
         "name": "Neutral Replacement Name",
-        "hint": "What players see instead of the names of neutral NPCs."
+        "hint": "What players see instead of the names of neutral NPCs. Leave it empty to show the default text in the language of each player."
       },
       "friendlyNameReplacement": {
         "name": "Friendly Replacement Name",
-        "hint": "What players see instead of the names of friendly NPCs."
+        "hint": "What players see instead of the names of friendly NPCs. Leave it empty to show the default text in the language of each player."
       },
       "secretNameReplacement": {
         "name": "Secret Replacement Name",
-        "hint": "What players see instead of the names of secret NPCs."
+        "hint": "What players see instead of the names of secret NPCs. Leave it empty to show the default text in the language of each player."
       },
       "hideParts": {
         "name": "Hide Parts",
-        "hint": "Also hide parts of a name in chat messages. For an Ancient Green Dragon, that is every “Ancient”, “Green” and “Dragon”, alone or together."
+        "hint": "Also hide parts of a name in chat messages. For an Ancient Green Dragon, that is every “Ancient”, “Green” and “Dragon”, alone or together. Lower-case words such as “green” stay."
       },
       "ignoredWords": {
         "name": "Words to Keep",

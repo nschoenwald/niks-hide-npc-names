@@ -1,14 +1,17 @@
 /**
  * Decides whether an NPC's name is hidden, and what is shown instead.
  *
- * The state belongs to the base actor: its flags, else the setting for the disposition of its prototype token.
- * Actors owned by a player are never hidden, and GMs always see the real name.
+ * The choice of the GM belongs to the base actor (its flags). Without one, the setting for the disposition of the token
+ * counts, or of the prototype token if there is no token. Actors owned by a player are never hidden, and GMs always see
+ * the real name.
  *
  * `getDisplayName` runs for every read of a token or combatant name, so it leaves as early as possible.
  *
  * @introduced v14.0.0
+ * @updated v14.1.0 - The disposition of the token counts; deleted actors stay hidden
  */
 import { FLAGS, MODULE_ID, getSetting } from "./context.js";
+import { getDeletedActor } from "./deleted-creatures.js";
 
 /** Setting key parts by disposition value. */
 const DISPOSITIONS = { [-2]: "Secret", [-1]: "Hostile", 0: "Neutral", 1: "Friendly" };
@@ -33,6 +36,8 @@ export function registerTagProvider(provider) {
 function getNumbering(actor, realName) {
     const numbering = realName.match(NUMBERING)?.[0] ?? "";
     if (numbering.endsWith("]")) return numbering;
+    // Providers expect a document, not the stand-in for a deleted actor
+    if (!(actor instanceof Actor)) return numbering;
     for (const provider of tagProviders) {
         const tag = provider(actor);
         if (tag) return `${numbering} [${tag}]`;
@@ -49,69 +54,91 @@ export function getBaseActor(actor) {
     return (actor?.isToken ? actor.token?.baseActor : null) ?? actor ?? null;
 }
 
+/** An actor in the world, or the stand-in for a deleted one whose name is hidden. */
+export function findActor(id) {
+    return game.actors.get(id) ?? getDeletedActor(id);
+}
+
+/** The choices the GM made for this actor. */
+export function getOverrides(actor) {
+    return getBaseActor(actor)?.flags?.[MODULE_ID] ?? {};
+}
+
+/**
+ * The disposition that counts for an actor.
+ * @param {Actor} actor
+ * @param {TokenDocument|null} [token]  Its token. Only needed for linked actors, which don't know their token.
+ */
+export function getDisposition(actor, token) {
+    return (token ?? actor.token)?.disposition ?? getBaseActor(actor).prototypeToken?.disposition;
+}
+
 /** The disposition part of the setting keys, e.g. "Hostile". Unknown values count as hostile. */
-function getDispositionKey(baseActor) {
-    return DISPOSITIONS[baseActor.prototypeToken?.disposition] ?? "Hostile";
+const getDispositionKey = (actor, token) => DISPOSITIONS[getDisposition(actor, token)] ?? "Hostile";
+
+/** Whether names of this disposition are hidden by default. */
+export function isHiddenByDefault(actor, token) {
+    return !!getSetting(`hide${getDispositionKey(actor, token)}Names`);
 }
 
-/** Whether names of this actor's disposition are hidden by default. */
-export function isHiddenByDefault(baseActor) {
-    return !!getSetting(`hide${getDispositionKey(baseActor)}Names`);
-}
-
-/** The replacement name for this actor's disposition. */
-export function getDefaultReplacement(baseActor) {
-    const stored = getSetting(`${getDispositionKey(baseActor).toLowerCase()}NameReplacement`);
+/** The replacement name for this disposition. */
+export function getDefaultReplacement(actor, token) {
+    const stored = getSetting(`${getDispositionKey(actor, token).toLowerCase()}NameReplacement`);
     return stored?.trim() || _loc("NHNN.defaults.replacement");
 }
 
 /** Whether the actor is marked as hidden, without looking at who owns it. */
-function isMarkedHidden(baseActor) {
-    const override = baseActor.flags?.[MODULE_ID]?.[FLAGS.HIDDEN];
-    return typeof override === "boolean" ? override : isHiddenByDefault(baseActor);
+function isMarkedHidden(actor, token) {
+    const override = getOverrides(actor)[FLAGS.HIDDEN];
+    return typeof override === "boolean" ? override : isHiddenByDefault(actor, token);
 }
 
 /**
  * Whether an actor's name is hidden from players.
  * @param {Actor|null} actor
+ * @param {TokenDocument|null} [token]
  * @returns {boolean}
  */
-export function isNameHidden(actor) {
-    const baseActor = getBaseActor(actor);
-    return !!baseActor && isMarkedHidden(baseActor) && !actor.hasPlayerOwner;
+export function isNameHidden(actor, token) {
+    return !!actor && isMarkedHidden(actor, token) && !actor.hasPlayerOwner;
 }
 
 /** The replacement name without numbering. */
-export function getReplacementBase(actor) {
-    const baseActor = getBaseActor(actor);
-    return baseActor.flags?.[MODULE_ID]?.[FLAGS.REPLACEMENT]?.trim() || getDefaultReplacement(baseActor);
+export function getReplacementBase(actor, token) {
+    return getOverrides(actor)[FLAGS.REPLACEMENT]?.trim() || getDefaultReplacement(actor, token);
 }
 
 /** Split a name into the name itself and its numbering. */
-export function stripNumbering(name) {
-    return name.replace(NUMBERING, "").trim();
+export function splitNumbering(name) {
+    const numbering = name.match(NUMBERING)?.[0] ?? "";
+    return [name.slice(0, name.length - numbering.length).trim(), numbering];
 }
+
+/** A name without its numbering. */
+export const stripNumbering = (name) => splitNumbering(name)[0];
 
 /**
  * The replacement name, with the numbering of the real name.
  * @param {Actor} actor
  * @param {string} [name]    The real name. Defaults to the token's.
+ * @param {TokenDocument|null} [token]
  * @returns {string}
  */
-export function getReplacementName(actor, name) {
-    const real = name || getRealTokenName(actor.token) || "";
-    return getReplacementBase(actor) + getNumbering(actor, real);
+export function getReplacementName(actor, name, token) {
+    const real = name || getRealTokenName(token ?? actor.token) || "";
+    return getReplacementBase(actor, token) + getNumbering(actor, real);
 }
 
 /**
  * The name the current user may see.
  * @param {Actor|null} actor
  * @param {string} name       The real name
+ * @param {TokenDocument|null} [token]
  * @returns {string}
  */
-export function getDisplayName(actor, name) {
+export function getDisplayName(actor, name, token) {
     if (!name || !actor || !game.user || game.user.isGM) return name;
-    return isNameHidden(actor) ? getReplacementName(actor, name) : name;
+    return isNameHidden(actor, token) ? getReplacementName(actor, name, token) : name;
 }
 
 /**
@@ -124,8 +151,9 @@ export function getDisplayName(actor, name) {
 export function getTokenDisplayName(token, name) {
     if (!name || !game.user || game.user.isGM) return name;
     const baseActor = token.baseActor;
-    if (baseActor && !isMarkedHidden(baseActor)) return name;
-    return getDisplayName(token.actor, name);
+    if (!baseActor) return getDisplayName(getDeletedActor(token.actorId), name, token);
+    if (!isMarkedHidden(baseActor, token)) return name;
+    return getDisplayName(token.actor, name, token);
 }
 
 /** A token's real name, whoever is asking. */
@@ -163,8 +191,9 @@ export function getReplacementInfo(actor, defaultName) {
 /**
  * Show a hidden name, or hide a shown one.
  * @param {Actor|null} actor
+ * @param {TokenDocument|null} [token]
  */
-export async function toggleNameHidden(actor) {
+export async function toggleNameHidden(actor, token) {
     if (!actor) return;
-    await getBaseActor(actor).setFlag(MODULE_ID, FLAGS.HIDDEN, !isNameHidden(actor));
+    await getBaseActor(actor).setFlag(MODULE_ID, FLAGS.HIDDEN, !isNameHidden(actor, token));
 }

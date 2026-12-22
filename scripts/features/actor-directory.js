@@ -17,7 +17,7 @@ function onRenderActorDirectory(app, html) {
         const { entryId } = li.dataset;
         const actor = game.actors.get(entryId);
         if (!actor || actor.hasPlayerOwner || li.querySelector(".nhnn-toggle")) continue;
-        li.append(createToggleButton(() => game.actors.get(entryId)));
+        li.append(createToggleButton(() => ({ actor: game.actors.get(entryId) })));
     }
 }
 

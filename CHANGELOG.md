@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.1.0] - 2026-12-22
+
+### Added
+- **Deleted NPCs:** an NPC that was hidden when you deleted it stays hidden in old chat messages and on tokens that are left. NPCs you had revealed stay revealed. This works for NPCs deleted from this version on.
+
+### Changed
+- **Disposition:** the disposition of the token on the map now counts, not only that of the prototype token. If you turn a hostile token friendly, its name follows the setting for friendly NPCs. NPCs you hid or revealed yourself stay that way.
+- **Hide Parts** leaves lower-case words alone, so "8 fire damage" by a Fire Elemental stays readable.
+- **Spell names** stay in chat: a hidden Mage still casts "Mage Armor".
+- **Replacement Name** settings are empty by default, and each player sees the default text in their own language.
+
+### Fixed
+- **Chat and pictures:** a replacement name that shares a word with the real name no longer appears twice, as in "Masked Masked Cultist".
+- **Chat:** messages with several hidden NPCs no longer mix up their names.
+- **Tooltips** with formatted text no longer break when a tag or an icon has the same name as an NPC.
+- **Chat:** GMs see the real name of an NPC in target lists created by a player, and so does everyone after you reveal it.
+- **Pictures:** open picture windows change right away when you hide or reveal a name.
+
 ## [14.0.0] - 2026-12-12
 
 First release of Nik's Hide NPC Names, a fork of Hide NPC Names 1.4.2 by Dan Brown.

@@ -6,8 +6,9 @@
  * (`_source`) always has the real name.
  *
  * @introduced v14.0.0
+ * @updated v14.1.0 - Combatants of deleted actors stay hidden
  */
-import { getDisplayName, getTokenDisplayName } from "./names.js";
+import { findActor, getDisplayName, getTokenDisplayName } from "./names.js";
 
 /**
  * @param {typeof foundry.abstract.DataModel} cls
@@ -43,8 +44,8 @@ export function defineDocumentNames() {
             if (!name && (name !== null)) return name; // Not prepared yet
             const token = combatant.token;
             if (name === null) return token?.name ?? "";
-            // `combatant.actor` would build the actor of an unlinked token too early while the world loads
-            return getDisplayName(token ? token.actor : combatant.actor, name);
+            if (token) return getTokenDisplayName(token, name);
+            return getDisplayName(combatant.actor ?? findActor(combatant.actorId), name);
         },
         (combatant, name) => (name && (name === combatant.token?.name)) ? null : name
     );

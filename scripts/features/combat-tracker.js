@@ -19,11 +19,11 @@ function onRenderCombatTracker(app, html) {
         const actor = combatant?.actor;
         if (!actor || actor.hasPlayerOwner || li.querySelector(".nhnn-toggle")) continue;
         const name = li.querySelector(".token-name .name") ?? li.querySelector(".token-name")?.firstElementChild;
-        name?.append(createToggleButton(() => combatant.actor));
+        name?.append(createToggleButton(() => combatant));
     }
 }
 
-/** Foundry only renders the tracker for actors with a token in the combat. */
+/** Foundry renders the tracker by itself if an actor with a token in the combat changes. */
 export function refreshCombatTracker(baseActorId) {
     const combatants = ui.combat?.viewed?.combatants;
     if (combatants?.some(c => !baseActorId || (!c.token && (c.actorId === baseActorId)))) ui.combat.render();

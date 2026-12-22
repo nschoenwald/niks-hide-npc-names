@@ -2,8 +2,10 @@
  * Entry point: registers the settings, the name getters and the features.
  *
  * @introduced v14.0.0
+ * @updated v14.1.0 - Deleted NPCs
  */
 import { LEGACY_ID, MODULE_ID, MODULE_NAME } from "./context.js";
+import { initDeletedCreatures } from "./deleted-creatures.js";
 import { defineDocumentNames } from "./document-names.js";
 import { initActorDirectory } from "./features/actor-directory.js";
 import { initActorSheet } from "./features/actor-sheet.js";
@@ -16,7 +18,7 @@ import { initTokenHUD } from "./features/token-hud.js";
 import { migrateFromLegacy } from "./migration.js";
 import { getReplacementInfo, isNameHidden, registerTagProvider, toggleNameHidden } from "./names.js";
 import { initRefresh } from "./refresh.js";
-import { registerSettings } from "./settings.js";
+import { migrateDefaults, registerSettings } from "./settings.js";
 
 /** The module stays off while the original Hide NPC Names is active, since both would replace the same names. */
 const isLegacyActive = () => !!game.modules.get(LEGACY_ID)?.active;
@@ -29,6 +31,8 @@ Hooks.once("init", () => {
     game.hnn = { ...game.hnn, getReplacementInfo };
 
     defineDocumentNames();
+    // Before the refresh: both use the same hook
+    initDeletedCreatures();
     initRefresh();
     initActorDirectory();
     initActorSheet();
@@ -44,9 +48,10 @@ Hooks.once("i18nInit", () => {
     if (!isLegacyActive()) registerSettings();
 });
 
-Hooks.once("ready", () => {
+Hooks.once("ready", async () => {
     if (!isLegacyActive()) {
-        migrateFromLegacy();
+        await migrateFromLegacy();
+        await migrateDefaults();
         return;
     }
     console.warn(`${MODULE_NAME} | Turned off because the original Hide NPC Names is active.`);

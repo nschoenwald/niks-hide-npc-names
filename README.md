@@ -40,10 +40,14 @@ Actors in compendiums aren't changed.
   apart.
 - **Combat tracker:** the replacement name, also for combatants without a token.
 - **Chat:** the name is replaced in the messages of the NPC and in messages that target it, including tooltips. With
-  **Hide Parts** on, parts of the name are replaced too.
+  **Hide Parts** on, parts of the name are replaced too. Names of spells such as "Mage Armor" stay.
 - **Pictures:** the window of a shown picture doesn't give away the name.
 
-Characters and NPCs owned by a player are never hidden.
+Characters and NPCs owned by a player are never hidden. An NPC that is hidden when you delete it stays hidden in old chat
+messages.
+
+**Not covered:** the Actors tab and the character sheet. Players who have at least Limited permission for an NPC see its
+real name there.
 
 ### Hiding and revealing
 
@@ -53,7 +57,7 @@ older chat messages. It's in the combat tracker, on chat messages, in the Actors
 **Hide Name** in the header menu of an NPC's sheet opens the settings of that actor: always hidden, always revealed or
 following the module settings, and a replacement name of its own.
 
-A choice belongs to the actor, so it applies to all of its tokens.
+A choice belongs to the actor, so it applies to all of its tokens. Without one, the disposition of each token decides.
 
 ---
 
@@ -61,10 +65,10 @@ A choice belongs to the actor, so it applies to all of its tokens.
 
 | Setting | Default | What it does |
 |---|---|---|
-| **Hide Hostile / Neutral / Secret Names** | On | Hides the names of NPCs with this disposition on their prototype token |
+| **Hide Hostile / Neutral / Secret Names** | On | Hides the names of NPCs whose token has this disposition |
 | **Hide Friendly Names** | Off | The same for friendly NPCs |
-| **Replacement Name** (one per disposition) | Unknown Creature | What players see instead of the name |
-| **Hide Parts** | On | Also hides parts of a name in chat: "Green" and "Dragon" of an Ancient Green Dragon |
+| **Replacement Name** (one per disposition) | *empty* | What players see instead of the name. Empty shows "Unknown Creature" in the language of each player |
+| **Hide Parts** | On | Also hides parts of a name in chat: "Green" and "Dragon" of an Ancient Green Dragon. Lower-case words stay |
 | **Words to Keep** | of, the, a… | Words that Hide Parts doesn't hide when they stand alone |
 | **Token Name Hidden Suffix** | (Hidden) | Added to hidden names on the map, only for the GM |
 | **Show on Actors Tab**, **Show on Token HUD** | On | Where the mask button is shown |

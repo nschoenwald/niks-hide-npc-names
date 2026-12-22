@@ -18,7 +18,7 @@ export function initNameplates() {
  * draws the text again.
  */
 function onRefreshToken(token, flags) {
-    if (!flags.refreshNameplate || !game.user.isGM || !isNameHidden(token.actor)) return;
+    if (!flags.refreshNameplate || !game.user.isGM || !isNameHidden(token.actor, token.document)) return;
     const suffix = getSetting("tokenHiddenSuffix")?.trim();
     if (suffix) token.nameplate.text = `${token.document.name} ${suffix}`;
 }
