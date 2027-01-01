@@ -49,6 +49,12 @@ messages.
 **Not covered:** the Actors tab and the character sheet. Players who have at least Limited permission for an NPC see its
 real name there.
 
+### Transformations in D&D 5e
+
+A hidden NPC stays hidden when it transforms and when it reverts, and so does the name of its form. If you hide or reveal
+it during the transformation, that applies to the original too. A revealed NPC shows the name D&D 5e gives it, such as
+"Old Marta (Wolf)". Hide its name first if players shouldn't know who the wolf is.
+
 ### Hiding and revealing
 
 A mask button shows whether a name is hidden. Click it to hide or reveal the name, for everyone and at once, also in

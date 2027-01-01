@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [14.1.1] - 2027-01-01
+
+### Fixed
+- **Transformations (D&D 5e):** if you hide or reveal an NPC while it is transformed, your choice stays when it reverts. Before, NPCs with linked tokens went back to the earlier choice, which could show a hidden name.
+- **Transformations (D&D 5e):** chat no longer shows the name of a hidden NPC's form, or its name from before the transformation, in messages that target it.
+- **Transformations (D&D 5e):** numbers and letters stay visible on transformed NPCs, as in "Unknown Creature (2)".
+
 ## [14.1.0] - 2026-12-22
 
 ### Added

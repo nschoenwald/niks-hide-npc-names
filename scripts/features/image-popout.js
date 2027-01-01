@@ -5,7 +5,7 @@
  * @introduced v14.0.0
  * @updated v14.1.0 - Open windows follow when a name is hidden or revealed; a replacement name isn't replaced again
  */
-import { getBaseActor, getRealNames, getReplacementBase, isNameHidden, stripNumbering } from "../names.js";
+import { getBaseActor, getCreatureNames, getReplacementBase, isNameHidden } from "../names.js";
 import { replaceNames } from "../censor.js";
 import { getToggleLabel } from "../toggle-button.js";
 
@@ -44,9 +44,7 @@ function onRenderImagePopout(app) {
         return;
     }
     const replacement = getReplacementBase(actor, token);
-    const names = getRealNames(actor);
-    if (token?.__name) names.push(stripNumbering(token.__name));
-    replaceNames(app.element, [{ names, replacement }]);
+    replaceNames(app.element, [{ ...getCreatureNames(actor, token), replacement }]);
     // The whole title is hidden, because it can be any name the GM gave the picture
     if (!realTitle?.trim()) return;
     if (title) title.textContent = replacement;

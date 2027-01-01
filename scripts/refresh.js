@@ -5,7 +5,7 @@
  * @updated v14.1.0 - Also after a token's disposition changed or an actor was deleted, and in open picture windows
  */
 import { MODULE_ID } from "./context.js";
-import { getBaseActor } from "./names.js";
+import { getBaseActor, getCreatureId } from "./names.js";
 import { refreshDirectoryButton } from "./features/actor-directory.js";
 import { refreshMessages } from "./features/chat.js";
 import { refreshCombatTracker } from "./features/combat-tracker.js";
@@ -17,7 +17,7 @@ export function initRefresh() {
         if (!affectsName(changes)) return;
         const baseActor = getBaseActor(actor);
         refreshNameplates(actor);
-        refreshMessages(baseActor.id);
+        refreshMessages(getCreatureId(baseActor));
         refreshCombatTracker(baseActor.id);
         refreshImagePopouts(baseActor.id);
         refreshDirectoryButton(baseActor);
@@ -26,7 +26,7 @@ export function initRefresh() {
     Hooks.on("updateToken", (token, changes) => {
         if (!("disposition" in changes)) return;
         token.object?.renderFlags.set({ refreshNameplate: true });
-        refreshMessages(token.actorId);
+        refreshMessages(getCreatureId(token.baseActor) ?? token.actorId);
         refreshImagePopouts(token.actorId);
         if (ui.combat?.viewed?.combatants.some(c => c.tokenId === token.id)) ui.combat.render();
     });

@@ -35,6 +35,14 @@ globalThis.Actor = class Actor {
         this.flags = { [MODULE_ID]: flags };
         this.prototypeToken = { name, disposition };
     }
+
+    /** Only for flags of the module */
+    async update({ [`flags.${MODULE_ID}`]: flags }) {
+        for (const [key, value] of Object.entries(flags)) {
+            if (value === _del) delete this.flags[MODULE_ID][key];
+            else this.flags[MODULE_ID][key] = value;
+        }
+    }
 };
 
 class TokenDocument {

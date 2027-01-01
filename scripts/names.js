@@ -9,15 +9,16 @@
  *
  * @introduced v14.0.0
  * @updated v14.1.0 - The disposition of the token counts; deleted actors stay hidden
+ * @updated v14.1.1 - Transformed creatures of D&D 5e
  */
 import { FLAGS, MODULE_ID, getSetting } from "./context.js";
-import { getDeletedActor } from "./deleted-creatures.js";
+import { getDeletedActor, getDeletedForms, getOriginalOfDeleted } from "./deleted-creatures.js";
+import {
+    getOriginalId, getPreviousName, getSameCreature, isLooksOnly, parseTransformedName, splitNumbering, stripNumbering
+} from "./forms.js";
 
 /** Setting key parts by disposition value. */
 const DISPOSITIONS = { [-2]: "Secret", [-1]: "Hostile", 0: "Neutral", 1: "Friendly" };
-
-/** What Foundry ("Goblin (2)") and Nik's Token Tags ("Goblin [A]") add to a name. It stays visible. */
-const NUMBERING = /(?:\s\(\d+\))?(?:\s\[[A-Z]\])?$/;
 
 /** @type {Set<(actor: Actor) => string|null>} */
 const tagProviders = new Set();
@@ -33,8 +34,10 @@ export function registerTagProvider(provider) {
 }
 
 /** The numbering and tag of a creature, e.g. " (2) [A]". */
-function getNumbering(actor, realName) {
-    const numbering = realName.match(NUMBERING)?.[0] ?? "";
+function getNumbering(actor, realName, token) {
+    const previous = getPreviousName(token ?? actor.token);
+    const transformed = previous ? parseTransformedName(realName, stripNumbering(previous)) : null;
+    const numbering = transformed?.numbering ?? splitNumbering(realName)[1];
     if (numbering.endsWith("]")) return numbering;
     // Providers expect a document, not the stand-in for a deleted actor
     if (!(actor instanceof Actor)) return numbering;
@@ -54,9 +57,15 @@ export function getBaseActor(actor) {
     return (actor?.isToken ? actor.token?.baseActor : null) ?? actor ?? null;
 }
 
-/** An actor in the world, or the stand-in for a deleted one whose name is hidden. */
+/** An actor in the world, the original of a deleted form, or the stand-in for a deleted actor whose name is hidden. */
 export function findActor(id) {
-    return game.actors.get(id) ?? getDeletedActor(id);
+    return game.actors.get(id) ?? game.actors.get(getOriginalOfDeleted(id)) ?? getDeletedActor(id);
+}
+
+/** The id of the world actor of a creature, the same for all of its forms. */
+export function getCreatureId(actor) {
+    const baseActor = getBaseActor(actor);
+    return getOriginalId(baseActor) ?? baseActor?.id;
 }
 
 /** The choices the GM made for this actor. */
@@ -108,15 +117,6 @@ export function getReplacementBase(actor, token) {
     return getOverrides(actor)[FLAGS.REPLACEMENT]?.trim() || getDefaultReplacement(actor, token);
 }
 
-/** Split a name into the name itself and its numbering. */
-export function splitNumbering(name) {
-    const numbering = name.match(NUMBERING)?.[0] ?? "";
-    return [name.slice(0, name.length - numbering.length).trim(), numbering];
-}
-
-/** A name without its numbering. */
-export const stripNumbering = (name) => splitNumbering(name)[0];
-
 /**
  * The replacement name, with the numbering of the real name.
  * @param {Actor} actor
@@ -126,7 +126,7 @@ export const stripNumbering = (name) => splitNumbering(name)[0];
  */
 export function getReplacementName(actor, name, token) {
     const real = name || getRealTokenName(token ?? actor.token) || "";
-    return getReplacementBase(actor, token) + getNumbering(actor, real);
+    return getReplacementBase(actor, token) + getNumbering(actor, real, token);
 }
 
 /**
@@ -151,7 +151,7 @@ export function getDisplayName(actor, name, token) {
 export function getTokenDisplayName(token, name) {
     if (!name || !game.user || game.user.isGM) return name;
     const baseActor = token.baseActor;
-    if (!baseActor) return getDisplayName(getDeletedActor(token.actorId), name, token);
+    if (!baseActor) return getDisplayName(findActor(token.actorId), name, token);
     if (!isMarkedHidden(baseActor, token)) return name;
     return getDisplayName(token.actor, name, token);
 }
@@ -162,14 +162,60 @@ export function getRealTokenName(token) {
 }
 
 /**
- * Every real name an actor goes by, without numbering.
- * @param {Actor} actor
- * @returns {string[]}
+ * @typedef {object} CreatureNames
+ * @property {string[]} names       Every real name, without numbering and form
+ * @property {string[]} suffixes    What a transformation added to them: " (Dire Wolf)"
+ * @property {string[]} forms       The names of the forms: "Dire Wolf"
  */
-export function getRealNames(actor) {
+
+/**
+ * Every real name a creature goes by, also those from before and after a transformation.
+ * @param {Actor} actor
+ * @param {TokenDocument|object|null} [token]   Its token, or what is known about a deleted one
+ * @param {string} [name]                       Another real name, e.g. the speaker's in a message
+ * @returns {CreatureNames}
+ */
+export function getCreatureNames(actor, token, name) {
+    token ??= actor.token;
     const baseActor = getBaseActor(actor);
-    const names = [getRealTokenName(actor.token), actor.name, baseActor.name, getRealTokenName(baseActor.prototypeToken)];
-    return [...new Set(names.filter(Boolean).map(stripNumbering).filter(Boolean))];
+    const looksOnly = isLooksOnly(actor) || !!token?.looksOnly;
+    const found = [name, getRealTokenName(token), actor.name, baseActor.name, getRealTokenName(baseActor.prototypeToken)]
+        .map(text => ({ name: text, looksOnly }));
+
+    const creatureId = getCreatureId(actor);
+    const sameCreature = getSameCreature(baseActor);
+    for (const other of sameCreature) {
+        if (other !== baseActor) found.push({ name: other.name, looksOnly: isLooksOnly(other) });
+    }
+    const deletedForms = getDeletedForms(creatureId);
+    found.push(...deletedForms);
+
+    const names = new Set();
+    const suffixes = new Set();
+    const forms = new Set();
+    const previous = getPreviousName(token);
+    const isTransformed = previous || deletedForms.length || (sameCreature.length > 1) || getOriginalId(baseActor);
+    if (isTransformed) {
+        const original = findActor(creatureId);
+        for (const text of [previous, original?.name, getRealTokenName(original?.prototypeToken)]) {
+            if (text) names.add(stripNumbering(text));
+        }
+    }
+    // The longest first: "Guard (Captain)" before "Guard"
+    const originals = [...names].sort((a, b) => b.length - a.length);
+    for (const { name: text, looksOnly: isLook } of found) {
+        if (!text) continue;
+        let transformed = null;
+        for (const original of originals) transformed ??= parseTransformedName(text, original);
+        if (!transformed) {
+            names.add(stripNumbering(text));
+            continue;
+        }
+        suffixes.add(transformed.suffix);
+        for (const form of isLook ? transformed.forms.slice(0, -1) : transformed.forms) forms.add(form);
+    }
+    names.delete("");
+    return { names: [...names], suffixes: [...suffixes], forms: [...forms] };
 }
 
 /**
@@ -195,5 +241,16 @@ export function getReplacementInfo(actor, defaultName) {
  */
 export async function toggleNameHidden(actor, token) {
     if (!actor) return;
-    await getBaseActor(actor).setFlag(MODULE_ID, FLAGS.HIDDEN, !isNameHidden(actor, token));
+    await updateOverrides(actor, { [FLAGS.HIDDEN]: !isNameHidden(actor, token) });
+}
+
+/**
+ * Store choices of the GM. D&D 5e copies them to the actor of a new form, but not back when the creature reverts, so
+ * they are stored on all of its actors.
+ * @param {Actor} actor
+ * @param {object} overrides    Values by flag name
+ */
+export async function updateOverrides(actor, overrides) {
+    const actors = getSameCreature(getBaseActor(actor));
+    await Promise.all(actors.map(a => a.update({ [`flags.${MODULE_ID}`]: { ...overrides } })));
 }

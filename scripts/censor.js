@@ -7,12 +7,16 @@
  * @introduced v14.0.0
  * @updated v14.1.0 - One pass for all names; HTML in tooltips stays intact; parts of names are matched with their case;
  *                    spell names can be kept
+ * @updated v14.1.1 - Names of transformed creatures
  */
 import { getSetting } from "./context.js";
+import { splitNumbering } from "./forms.js";
 
 /**
  * @typedef {object} HiddenName
  * @property {string[]} names       The real names of one NPC, without numbering
+ * @property {string[]} [suffixes]  What a transformation added to them: " (Dire Wolf)"
+ * @property {string[]} [forms]     The names of its forms: "Dire Wolf"
  * @property {string} replacement   What is shown instead
  */
 
@@ -27,6 +31,9 @@ const SKIPPED_ELEMENTS = new Set(["SCRIPT", "NOSCRIPT", "STYLE"]);
 const WORD_START = "(?<![\\p{L}\\p{N}_])";
 /** The end of a word, also followed by a plural or genitive s. */
 const WORD_END = "(?=(?:['’]?s)?(?![\\p{L}\\p{N}_]))";
+
+/** Numbering between a name and its form: "Goblin (2) (Dire Wolf)" */
+const NUMBERING_PATTERN = "(?:\\s+\\(\\d+\\))?(?:\\s+\\[[A-Z]\\])?";
 
 /** @typedef {(text: string) => string} Replacer */
 
@@ -107,6 +114,28 @@ function createReplacer(hiddenNames, keep, hideParts, ignoredWords) {
     }
     if (!results.size) return null;
 
+    // Names with a form, as a whole. The numbering between them stays.
+    const allSuffixes = new Set();
+    for (const { names, suffixes = [] } of hiddenNames) {
+        for (const suffix of suffixes) {
+            allSuffixes.add(` ${normalize(suffix)}`);
+            for (const name of names) {
+                const pattern = `${toPattern(name, anyCase)}${NUMBERING_PATTERN}\\s+${toPattern(suffix, anyCase)}`;
+                patterns.set(pattern, normalize(name + suffix));
+            }
+        }
+    }
+    const replaceWithForm = (match) => {
+        const text = match.replace(/\s+/g, " ");
+        for (const suffix of allSuffixes) {
+            if (!text.toLowerCase().endsWith(suffix)) continue;
+            const [name, numbering] = splitNumbering(text.slice(0, -suffix.length));
+            const replacement = results.get(normalize(name));
+            if (replacement) return replacement + numbering;
+        }
+        return undefined;
+    };
+
     // Replacement names and names of spells stay as they are
     for (const { replacement } of hiddenNames) {
         const key = normalize(replacement);
@@ -121,15 +150,21 @@ function createReplacer(hiddenNames, keep, hideParts, ignoredWords) {
         patterns.set(toPattern(text), key);
     }
 
+    // A form is hidden like a part of the name, also without "Hide Parts"
+    const addPart = (part, replacement) => {
+        const key = normalize(part);
+        if (!key || results.has(key)) return;
+        results.set(key, replacement);
+        for (const spelling of getSpellings(part)) patterns.set(toPattern(spelling), key);
+    };
+    for (const { forms = [], replacement } of hiddenNames) {
+        for (const form of forms) addPart(form.trim(), replacement);
+    }
+
     if (hideParts) {
         const ignored = new Set(ignoredWords.toLowerCase().split(/[\s,;]+/).filter(Boolean));
-        for (const { names, replacement } of hiddenNames) {
-            for (const part of names.flatMap(name => getParts(name, ignored))) {
-                const key = normalize(part);
-                if (!key || results.has(key)) continue;
-                results.set(key, replacement);
-                for (const spelling of getSpellings(part)) patterns.set(toPattern(spelling), key);
-            }
+        for (const { names, forms = [], replacement } of hiddenNames) {
+            for (const part of [...names, ...forms].flatMap(name => getParts(name, ignored))) addPart(part, replacement);
         }
     }
 
@@ -137,7 +172,8 @@ function createReplacer(hiddenNames, keep, hideParts, ignoredWords) {
     const alternatives = [...patterns].sort(([, a], [, b]) => b.length - a.length).map(([pattern]) => pattern);
     const regExp = new RegExp(`${WORD_START}(?:${alternatives.join("|")})${WORD_END}`, "gu");
     return (text) => text.replace(regExp, match => {
-        const result = results.get(normalize(match));
+        const key = normalize(match);
+        const result = results.has(key) ? results.get(key) : replaceWithForm(match);
         // Unknown only if upper and lower case don't match one to one: better hide too much than too little
         return result === null ? match : (result ?? hiddenNames[0].replacement);
     });
@@ -151,7 +187,7 @@ function createReplacer(hiddenNames, keep, hideParts, ignoredWords) {
 export function getReplacer(hiddenNames, keep = []) {
     const hideParts = !!getSetting("hideParts");
     const ignoredWords = getSetting("ignoredWords") ?? "";
-    const key = JSON.stringify([hideParts, ignoredWords, keep, hiddenNames.map(h => [h.names, h.replacement])]);
+    const key = JSON.stringify([hideParts, ignoredWords, keep, hiddenNames.map(h => [h.names, h.suffixes, h.forms, h.replacement])]);
     if (replacers.has(key)) return replacers.get(key);
 
     const replacer = createReplacer(hiddenNames, keep, hideParts, ignoredWords);

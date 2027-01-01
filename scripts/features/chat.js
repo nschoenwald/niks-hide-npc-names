@@ -9,10 +9,12 @@
  * @introduced v14.0.0
  * @updated v14.1.0 - All names are replaced in one pass; deleted NPCs stay hidden; names of spells stay; names stored by
  *                    a player's client are shown correctly to the GM and after revealing
+ * @updated v14.1.1 - Names of transformed creatures (D&D 5e)
  */
 import {
-    findActor, getBaseActor, getDisplayName, getRealNames, getReplacementBase, isNameHidden, splitNumbering, stripNumbering
+    findActor, getCreatureId, getCreatureNames, getDisplayName, getReplacementBase, isNameHidden
 } from "../names.js";
+import { splitNumbering } from "../forms.js";
 import { replaceNames } from "../censor.js";
 import { getDeletedToken } from "../deleted-creatures.js";
 import { createToggleButton } from "../toggle-button.js";
@@ -27,7 +29,7 @@ const MESSAGE_CONTAINERS = ".message, .message-content, .chat-card";
 /** UUIDs of actors and tokens in the world, not those of items or effects on them. */
 const CREATURE_UUID = /(?:^|\.)(?:Actor|Token)\.[^.]+$/;
 
-/** @type {WeakMap<ChatMessage, Set<string>>} The base actors in each rendered message */
+/** @type {WeakMap<ChatMessage, Set<string>>} The creatures in each rendered message (`getCreatureId`) */
 const actorsByMessage = new WeakMap();
 
 export function initChat() {
@@ -116,7 +118,7 @@ function addButton(message, html) {
     };
     const actor = getCreature()?.actor;
     if (!actor) return;
-    actorsByMessage.set(message, new Set([getBaseActor(actor).id]));
+    actorsByMessage.set(message, new Set([getCreatureId(actor)]));
     if (actor.hasPlayerOwner || html.querySelector(".nhnn-chat-toggle")) return;
     const sender = html.querySelector(".message-sender") ?? html.querySelector("header")?.firstElementChild;
     sender?.prepend(createToggleButton(getCreature, ["nhnn-chat-toggle"]));
@@ -128,22 +130,21 @@ function addButton(message, html) {
 
 function hideNames(message, html) {
     const creatures = [getSpeaker(message), ...Array.from(getUuids(message, html), resolveCreature)].filter(Boolean);
-    actorsByMessage.set(message, new Set(creatures.map(({ actor }) => getBaseActor(actor).id)));
+    actorsByMessage.set(message, new Set(creatures.map(({ actor }) => getCreatureId(actor))));
 
-    /** @type {Map<Actor, {names: Set<string>, replacement: string}>} */
+    /** @type {Map<Actor, import("../censor.js").HiddenName>} */
     const hidden = new Map();
     for (const { actor, token, name } of creatures) {
         if (!isNameHidden(actor, token)) continue;
-        if (!hidden.has(actor)) {
-            hidden.set(actor, { names: new Set(getRealNames(actor)), replacement: getReplacementBase(actor, token) });
-        }
-        // The token of a linked actor can have a name of its own
-        const tokenName = stripNumbering(name ?? "");
-        if (tokenName) hidden.get(actor).names.add(tokenName);
+        // The tokens of a linked actor can have names of their own
+        const found = getCreatureNames(actor, token, name);
+        const known = hidden.get(actor);
+        if (!known) hidden.set(actor, { ...found, replacement: getReplacementBase(actor, token) });
+        else for (const key of ["names", "suffixes", "forms"]) known[key] = [...new Set([...known[key], ...found[key]])];
     }
     if (!hidden.size) return;
 
-    const hiddenNames = Array.from(hidden.values(), ({ names, replacement }) => ({ names: [...names], replacement }));
+    const hiddenNames = [...hidden.values()];
     replaceNames(html, hiddenNames, getSpellNames(message, creatures, hiddenNames));
 
     // Same name as in the original module, for modules that use it
@@ -157,8 +158,9 @@ function hideNames(message, html) {
  */
 function getSpellNames(message, creatures, hiddenNames) {
     const getWords = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-    const words = new Set(hiddenNames.flatMap(({ names }) => names.flatMap(getWords)));
-    const longNames = hiddenNames.flatMap(({ names }) => names.filter(name => /\s/.test(name)))
+    const allNames = hiddenNames.flatMap(({ names, forms }) => [...names, ...forms]);
+    const words = new Set(allNames.flatMap(getWords));
+    const longNames = allNames.filter(name => /\s/.test(name))
         .map(name => name.toLowerCase());
     const givesAwayName = (spell) => longNames.some(name => spell.includes(name))
         || [...spell.matchAll(/([\p{L}\p{N}]+)['’]/gu)].some(([, word]) => words.has(word));
@@ -258,13 +260,13 @@ function updateTargetNames(root) {
 
 /**
  * Render the messages in the chat log again, all of them or those with one actor.
- * @param {string} [baseActorId]
+ * @param {string} [creatureId]     See `getCreatureId`
  */
-export function refreshMessages(baseActorId) {
+export function refreshMessages(creatureId) {
     for (const message of game.messages) {
         if (!message.logged) continue;
         const actorIds = actorsByMessage.get(message);
-        if (baseActorId ? !actorIds?.has(baseActorId) : !hasNPC(actorIds)) continue;
+        if (creatureId ? !actorIds?.has(creatureId) : !hasNPC(actorIds)) continue;
         ui.chat.updateMessage(message);
         // Messages in their own window
         for (const app of Object.values(message.apps)) app.render();

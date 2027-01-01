@@ -5,9 +5,10 @@
  *
  * @introduced v14.0.0
  * @updated v14.1.0 - Shows the default for the disposition of the token
+ * @updated v14.1.1 - Choices for a transformed creature stay when it reverts
  */
 import { FLAGS, MODULE_ID } from "./context.js";
-import { getBaseActor, getDefaultReplacement, getDisposition, isHiddenByDefault } from "./names.js";
+import { getBaseActor, getDefaultReplacement, getDisposition, isHiddenByDefault, updateOverrides } from "./names.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -74,11 +75,9 @@ export class HideNameConfig extends HandlebarsApplicationMixin(ApplicationV2) {
 
     /** Store both values, or remove those that follow the module settings. */
     async #save(hidden, replacement) {
-        await this.#actor.update({
-            [`flags.${MODULE_ID}`]: {
-                [FLAGS.HIDDEN]: hidden ?? _del,
-                [FLAGS.REPLACEMENT]: replacement || _del
-            }
+        await updateOverrides(this.#actor, {
+            [FLAGS.HIDDEN]: hidden ?? _del,
+            [FLAGS.REPLACEMENT]: replacement || _del
         });
     }
 

@@ -5,10 +5,15 @@
  * The active GM stores them in a hidden world setting. Every client also remembers them itself right away, because the
  * setting arrives later.
  *
+ * The forms of transformed creatures (D&D 5e) are remembered even if they were revealed: they are deleted when the
+ * creature reverts, and old messages still have their names. Whether those are hidden is up to the original actor.
+ *
  * @introduced v14.1.0
+ * @updated v14.1.1 - Forms of transformed creatures
  */
 import { FLAGS, MODULE_ID, getSetting } from "./context.js";
-import { getOverrides, getRealTokenName, isNameHidden } from "./names.js";
+import { getOriginalId, getPreviousName, isLooksOnly } from "./forms.js";
+import { findActor, getOverrides, getRealTokenName, isNameHidden } from "./names.js";
 
 const SETTING = "deletedCreatures";
 
@@ -37,12 +42,16 @@ export function registerDeletedCreatures() {
 }
 
 function onDeleteActor(actor) {
-    if (actor.pack || actor.isToken || !isNameHidden(actor)) return;
+    if (actor.pack || actor.isToken || actor.hasPlayerOwner) return;
+    const isHidden = isNameHidden(actor);
+    const original = getOriginalId(actor);
+    if (!isHidden && !original) return;
     recent.actors[actor.id] = {
         name: actor.name,
         tokenName: getRealTokenName(actor.prototypeToken),
         disposition: actor.prototypeToken?.disposition,
-        replacement: getOverrides(actor)[FLAGS.REPLACEMENT] ?? ""
+        replacement: getOverrides(actor)[FLAGS.REPLACEMENT] ?? "",
+        ...(original && { original, looksOnly: isLooksOnly(actor), revealed: !isHidden })
     };
     store();
 }
@@ -52,8 +61,12 @@ function rememberTokens(tokens) {
     let changed = false;
     for (const token of tokens) {
         const { actorId, baseActor } = token;
-        if (token.pack || !actorId || (baseActor ? baseActor.hasPlayerOwner : !find("actors", actorId))) continue;
-        recent.tokens[token.id] = { actorId, name: getRealTokenName(token), disposition: token.disposition };
+        if (token.pack || !actorId || (baseActor ? baseActor.hasPlayerOwner : !findActor(actorId))) continue;
+        const previousName = getPreviousName(token);
+        recent.tokens[token.id] = {
+            actorId, name: getRealTokenName(token), disposition: token.disposition,
+            ...(previousName && { previousName, looksOnly: isLooksOnly(token.actor) })
+        };
         changed = true;
     }
     if (changed) store();
@@ -84,7 +97,7 @@ const store = foundry.utils.debounce(async () => {
  */
 export function getDeletedActor(id) {
     const entry = id ? find("actors", id) : null;
-    if (!entry) return null;
+    if (!entry || entry.revealed) return null;
     return {
         id,
         name: entry.name,
@@ -92,6 +105,22 @@ export function getDeletedActor(id) {
         prototypeToken: { name: entry.tokenName, disposition: entry.disposition },
         flags: { [MODULE_ID]: { [FLAGS.HIDDEN]: true, [FLAGS.REPLACEMENT]: entry.replacement } }
     };
+}
+
+/** The id of the actor a deleted actor was a form of. */
+export function getOriginalOfDeleted(id) {
+    return id ? find("actors", id)?.original : undefined;
+}
+
+/**
+ * The deleted forms of an actor.
+ * @param {string} originalId
+ * @returns {{name: string, looksOnly: boolean}[]}
+ */
+export function getDeletedForms(originalId) {
+    if (game.system.id !== "dnd5e") return [];
+    const entries = { ...getSetting(SETTING)?.actors, ...recent.actors };
+    return Object.values(entries).filter(({ original }) => original && (original === originalId));
 }
 
 /**
